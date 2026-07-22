@@ -16,6 +16,11 @@ struct soundlist {
 
 soundlist *allsounds = NULL;
 
+// SDL_mixer exposes a single shared music channel. Track which Sound
+// currently owns it, so that a stale track (e.g. the menu music fading out
+// after the fight music already started) does not halt/replace the new one.
+static Sound *currentMusic = NULL;
+
 Sound::Sound(Sound *source) {
   memcpy(this, source, sizeof(Sound));
   soundlist *node = new soundlist;
@@ -103,6 +108,7 @@ bool Sound::play() {
   minduration = 0;
   if (type == SOUNDTYPE_MODULE || type == SOUNDTYPE_STREAM) {
     if (music) {
+      currentMusic = this; // take ownership of the shared music channel
       Mix_VolumeMusic((int)(volume * 128));
       Mix_PlayMusic(music, loops ? -1 : 1);
     }
@@ -128,7 +134,11 @@ void Sound::play(int minduration) {
 
 void Sound::stop() {
   if (type == SOUNDTYPE_MODULE || type == SOUNDTYPE_STREAM) {
-    Mix_HaltMusic();
+    // Only the owner may halt the shared music channel.
+    if (this == currentMusic) {
+      Mix_HaltMusic();
+      currentMusic = NULL;
+    }
   } else if (type == SOUNDTYPE_SAMPLE) {
     if (channel >= 0)
       Mix_HaltChannel(channel);
@@ -138,7 +148,8 @@ void Sound::stop() {
 void Sound::setVolume(float volume) {
 // printf("Volume %s: %f\n", filename, volume);
   if (type == SOUNDTYPE_MODULE || type == SOUNDTYPE_STREAM) {
-    Mix_VolumeMusic((int)(volume * 128));
+    if (this == currentMusic)
+      Mix_VolumeMusic((int)(volume * 128));
   } else if (type == SOUNDTYPE_SAMPLE) {
     if (channel >= 0)
       Mix_Volume(channel, (int)(volume * 128));
@@ -156,6 +167,10 @@ void Sound::setFinished(void) { finished = true; }
 
 bool Sound::isFinished(void) {
   if (type == SOUNDTYPE_MODULE || type == SOUNDTYPE_STREAM) {
+    // Another track has since taken over the shared music channel, so this
+    // one is effectively finished.
+    if (this != currentMusic)
+      return true;
     // Music finished naturally (only meaningful for non-looping tracks).
     if (!Mix_PlayingMusic())
       return true;
