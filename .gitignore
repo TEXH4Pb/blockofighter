@@ -1,7 +1,15 @@
 *.o
 *.user
+.vscode
+Makefile
 /CMakeCache.txt
 /CMakeFiles/
 /blockofighter
 /gmon.out
 /*.cmake
+*.vsidx
+*.db
+.vs/*
+out/*
+CMakeSettings.json
+/build/
