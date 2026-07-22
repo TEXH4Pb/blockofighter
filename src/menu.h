@@ -7,6 +7,8 @@
 #include "audio.h"
 
 extern int detail;
+extern int resolution;
+extern bool fullscreen;
 
 extern Texture *tuxtexture;
 
@@ -14,5 +16,9 @@ void initMenu(void);
 void calculateMenu(int framecount);
 void drawMenu(int framecount);
 void menuRestart(void);
+
+void loadSettings(void);
+void saveSettings(void);
+void getResolutionFromIndex(int index, int &width, int &height);
 
 #endif

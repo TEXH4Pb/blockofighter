@@ -12,3 +12,4 @@ Makefile
 .vs/*
 out/*
 CMakeSettings.json
+/build/

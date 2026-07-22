@@ -1,6 +1,7 @@
 #include "main.h"
 
 #include <math.h>
+#include <stdio.h>
 
 #include "legoblocks.h"
 #include "camera.h"
@@ -325,6 +326,45 @@ int resolutions[RESOLUTIONCOUNT][2] = {{640, 480},
 #define DETAILCOUNT 4
 char *details[DETAILCOUNT] = {"Off", "Low", "Medium", "High"};
 
+#define SETTINGSFILE "settings.cfg"
+
+void getResolutionFromIndex(int index, int &width, int &height) {
+  if (index < 0)
+    index = 0;
+  if (index >= RESOLUTIONCOUNT)
+    index = RESOLUTIONCOUNT - 1;
+  width = resolutions[index][0];
+  height = resolutions[index][1];
+}
+
+void loadSettings(void) {
+  FILE *file = fopen(SETTINGSFILE, "r");
+  if (!file)
+    return;
+  int r, f, d;
+  if (fscanf(file, "resolution %i\n", &r) == 1) {
+    if (r >= 0 && r < RESOLUTIONCOUNT)
+      resolution = r;
+  }
+  if (fscanf(file, "fullscreen %i\n", &f) == 1)
+    fullscreen = (f != 0);
+  if (fscanf(file, "detail %i\n", &d) == 1) {
+    if (d >= 0 && d < DETAILCOUNT)
+      detail = d;
+  }
+  fclose(file);
+}
+
+void saveSettings(void) {
+  FILE *file = fopen(SETTINGSFILE, "w");
+  if (!file)
+    return;
+  fprintf(file, "resolution %i\n", resolution);
+  fprintf(file, "fullscreen %i\n", fullscreen ? 1 : 0);
+  fprintf(file, "detail %i\n", detail);
+  fclose(file);
+}
+
 int menurestartcounter = -1;
 
 void menuRestart(void) { menurestartcounter = 0; }
@@ -539,6 +579,7 @@ void calculateMenu(int framecount) {
             selectsound->play();
             resolution = oldresolution;
             detail = olddetail;
+            saveSettings();
             menuMain();
             break;
           }
@@ -584,6 +625,7 @@ void calculateMenu(int framecount) {
                 setDetail(detail);
                 olddetail = detail;
               }
+              saveSettings();
               menuMain();
               break;
             }

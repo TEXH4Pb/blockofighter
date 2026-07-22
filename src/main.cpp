@@ -14,6 +14,7 @@
 #include "fight.h"
 #include "font.h"
 #include "3dutils.h"
+#include "menu.h"
 
 #include "glapi.h"
 
@@ -137,7 +138,10 @@ int main(int argc, char *argv[]) {
 
   initAudio();
 
-  changeResolution(1024, 768, false);
+  loadSettings();
+  int initwidth, initheight;
+  getResolutionFromIndex(resolution, initwidth, initheight);
+  changeResolution(initwidth, initheight, fullscreen);
 
   // printf("SDL initialized.\n");
 
