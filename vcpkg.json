@@ -1,0 +1,11 @@
+{
+  "name": "blockofighter",
+  "version-string": "2.0",
+  "description": "3D two-player arena combat game (OpenGL + SDL2)",
+  "builtin-baseline": "4493042c759d3bdff26164695dbee500d1e696c8",
+  "dependencies": [
+    "sdl2",
+    "sdl2-image",
+    "sdl2-mixer"
+  ]
+}

@@ -7,3 +7,8 @@ Makefile
 /blockofighter
 /gmon.out
 /*.cmake
+*.vsidx
+*.db
+.vs/*
+out/*
+CMakeSettings.json

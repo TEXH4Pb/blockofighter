@@ -1021,7 +1021,7 @@ bool Legoman::isOnGround(void) {
     return false;
   // if (fabs(head->momentum[1]) > 10) return false;
   // if (fabs(waist->momentum[1]) > 3) return false;
-  return not isOutOfRing();
+  return !isOutOfRing();
 }
 
 bool Legoman::isOutOfRing(void) {

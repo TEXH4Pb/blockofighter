@@ -139,7 +139,7 @@ public:
 
   inline Object *getMainObject() { return (Object *)torso; }
   inline Object *getHead() { return (Object *)head; }
-  inline bool isBeheaded() { return not(Object *)head->isAttached(); }
+  inline bool isBeheaded() { return !head->isAttached(); }
 
   bool isOutOfRing(void); // TK
 
