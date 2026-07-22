@@ -286,7 +286,7 @@ void initFight(void) {
     fightsound = new Sound(DATAPATH "fight.wav");
     victorysound = new Sound(DATAPATH "victory.wav");
 
-    fightmusic = new Sound(DATAPATH "fight.mp3", true);
+    fightmusic = new Sound(DATAPATH "fight.ogg", true);
   }
 
   float cameraTarget[3] = {0, 6, 0};

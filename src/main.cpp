@@ -7,6 +7,10 @@
 #include <windows.h>
 #endif
 
+// SDL.h #defines main -> SDL_main for use with SDLmain.lib. We are not using
+// SDLmain (console subsystem), so restore the real main() entry point.
+#undef main
+
 #include "audio.h"
 #include "run.h"
 #include "texture.h"

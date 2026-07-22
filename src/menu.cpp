@@ -277,7 +277,7 @@ int rletter[5][4] = {
 
     changesound = new Sound(DATAPATH "menuchange.wav");
     selectsound = new Sound(DATAPATH "menuselect.wav");
-    menumusic = new Sound(DATAPATH "menu.mp3", true);
+    menumusic = new Sound(DATAPATH "menu.ogg", true);
   }
 
   titleworld->prepare();

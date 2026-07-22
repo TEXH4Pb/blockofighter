@@ -1,9 +1,9 @@
 #ifndef __AUDIO_H_INCLUDED__
 #define __AUDIO_H_INCLUDED__
 
-#ifdef AUDIO_FMOD
-#include <fmod.h>
-#endif
+// Audio backend: SDL_mixer (replaces the original proprietary FMOD 3.x).
+#include <SDL.h>
+#include <SDL_mixer.h>
 
 class Sound;
 
@@ -14,17 +14,14 @@ typedef void (*STOPCALLBACK)(Sound *sound);
 #define SOUNDTYPE_STREAM 2
 #define SOUNDTYPE_SAMPLE 3
 
-#define BGSONG DATAPATH "boom.mp3"
+#define BGSONG DATAPATH "fight.ogg"
 
 class Sound {
 private:
-#ifdef AUDIO_FMOD
   int type;
-  FMUSIC_MODULE *module;
-  FSOUND_STREAM *stream;
-  FSOUND_SAMPLE *sample;
+  Mix_Music *music; // SOUNDTYPE_MODULE and SOUNDTYPE_STREAM
+  Mix_Chunk *chunk; // SOUNDTYPE_SAMPLE
   int channel;
-#endif
   bool loops;
   bool finished;
   bool running;

@@ -13,3 +13,4 @@ Makefile
 out/*
 CMakeSettings.json
 /build/
+/deps/

@@ -69,32 +69,20 @@ void Sound::load(char *filename, int type, bool loops) {
         endsWith(filename, "mod"))
       type = SOUNDTYPE_MODULE;
   }
-#ifdef AUDIO_FMOD
-  sample = NULL;
-  module = NULL;
-  stream = NULL;
+  music = NULL;
+  chunk = NULL;
   this->type = type;
-  if (type == SOUNDTYPE_MODULE) {
-    module = FMUSIC_LoadSong(filename);
-    this->loops = false;
+  // SDL_mixer unifies modules and streams as "music".
+  if (type == SOUNDTYPE_MODULE || type == SOUNDTYPE_STREAM) {
+    music = Mix_LoadMUS(filename);
+    if (!music)
+      fprintf(stderr, "Mix_LoadMUS(%s): %s\n", filename, Mix_GetError());
   } else if (type == SOUNDTYPE_SAMPLE) {
-    if (loops) {
-      sample = FSOUND_Sample_Load(FSOUND_FREE, filename, FSOUND_LOOP_NORMAL, 0);
-      FSOUND_Sample_SetLoopMode(sample, FSOUND_LOOP_NORMAL);
-    } else {
-      sample = FSOUND_Sample_Load(FSOUND_FREE, filename, FSOUND_LOOP_OFF, 0);
-      FSOUND_Sample_SetLoopMode(sample, FSOUND_LOOP_OFF);
-    }
-    this->loops = loops;
-  } else if (type == SOUNDTYPE_STREAM) {
-    if (loops) {
-      stream = FSOUND_Stream_OpenFile(filename, FSOUND_LOOP_NORMAL, 0);
-    } else {
-      stream = FSOUND_Stream_OpenFile(filename, FSOUND_LOOP_OFF, 0);
-    }
-    this->loops = loops;
+    chunk = Mix_LoadWAV(filename);
+    if (!chunk)
+      fprintf(stderr, "Mix_LoadWAV(%s): %s\n", filename, Mix_GetError());
   }
-#endif
+  this->loops = loops;
   stopcallback = NULL;
   soundlist *node = new soundlist;
   node->sound = this;
@@ -113,22 +101,22 @@ bool Sound::play() {
   finished = false;
   fademode = SOUND_FADENONE;
   minduration = 0;
-#ifdef AUDIO_FMOD
-  if (type == SOUNDTYPE_MODULE) {
-    FMUSIC_PlaySong(module);
-    FMUSIC_SetMasterVolume(module, volume * 256);
-  } else if (type == SOUNDTYPE_SAMPLE) {
-    channel = FSOUND_PlaySound(FSOUND_FREE, sample);
-    FSOUND_SetVolume(channel, volume * 256);
-    if (!loops) {
-      running = false;
-      finished = false;
+  if (type == SOUNDTYPE_MODULE || type == SOUNDTYPE_STREAM) {
+    if (music) {
+      Mix_VolumeMusic((int)(volume * 128));
+      Mix_PlayMusic(music, loops ? -1 : 1);
     }
-  } else if (type == SOUNDTYPE_STREAM) {
-    channel = FSOUND_Stream_Play(FSOUND_FREE, stream);
-    FSOUND_SetVolume(channel, volume * 256);
+  } else if (type == SOUNDTYPE_SAMPLE) {
+    if (chunk) {
+      channel = Mix_PlayChannel(-1, chunk, loops ? -1 : 0);
+      if (channel >= 0)
+        Mix_Volume(channel, (int)(volume * 128));
+      if (!loops) {
+        running = false;
+        finished = false;
+      }
+    }
   }
-#endif
   // printf("Done: %f\n", volume);
   return true;
 }
@@ -139,66 +127,41 @@ void Sound::play(int minduration) {
 }
 
 void Sound::stop() {
-#ifdef AUDIO_FMOD
-  if (type == SOUNDTYPE_MODULE) {
-    FMUSIC_StopSong(module);
+  if (type == SOUNDTYPE_MODULE || type == SOUNDTYPE_STREAM) {
+    Mix_HaltMusic();
   } else if (type == SOUNDTYPE_SAMPLE) {
-    FSOUND_StopSound(channel);
-  } else if (type == SOUNDTYPE_STREAM) {
-    FSOUND_Stream_Stop(stream);
+    if (channel >= 0)
+      Mix_HaltChannel(channel);
   }
-#endif
 }
 
 void Sound::setVolume(float volume) {
 // printf("Volume %s: %f\n", filename, volume);
-#ifdef AUDIO_FMOD
-  if (type == SOUNDTYPE_MODULE) {
-    FMUSIC_SetMasterVolume(module, volume * 256);
+  if (type == SOUNDTYPE_MODULE || type == SOUNDTYPE_STREAM) {
+    Mix_VolumeMusic((int)(volume * 128));
   } else if (type == SOUNDTYPE_SAMPLE) {
-    FSOUND_SetVolume(channel, volume * 256);
-  } else if (type == SOUNDTYPE_STREAM) {
-    FSOUND_SetVolume(channel, volume * 256);
+    if (channel >= 0)
+      Mix_Volume(channel, (int)(volume * 128));
   }
-#endif
   this->volume = volume;
 }
 
-#ifdef AUDIO_FMOD
-signed char streamendcallback(FSOUND_STREAM *stream, void *buff, int len,
-                              int param) {
-  Sound *sound = (Sound *)param;
-  sound->setFinished();
-  return true;
-}
-#endif
-
 void Sound::setStopCallback(STOPCALLBACK callback) {
   stopcallback = callback;
-#ifdef AUDIO_FMOD
-  if (type == SOUNDTYPE_MODULE) {
-  } else if (type == SOUNDTYPE_SAMPLE) {
-    // NOT SUPPORTED
-  } else if (type == SOUNDTYPE_STREAM) {
-    FSOUND_Stream_SetEndCallback(stream, streamendcallback, (int)this);
-  }
-#endif
+  // SDL_mixer has a single global music-finished hook; end-of-sound
+  // detection is instead handled via isFinished()/update() polling.
 }
 
 void Sound::setFinished(void) { finished = true; }
 
 bool Sound::isFinished(void) {
-#ifdef AUDIO_FMOD
-  if (type == SOUNDTYPE_MODULE) {
-    if (FMUSIC_IsFinished(module))
+  if (type == SOUNDTYPE_MODULE || type == SOUNDTYPE_STREAM) {
+    // Music finished naturally (only meaningful for non-looping tracks).
+    if (!Mix_PlayingMusic())
       return true;
   } else if (type == SOUNDTYPE_SAMPLE) {
-    // NOT SUPPORTED
-  } else if (type == SOUNDTYPE_STREAM) {
-    if (finished)
-      return true;
+    // NOT SUPPORTED (matches original): one-shot samples do not poll.
   }
-#endif
   return false;
 }
 
@@ -248,15 +211,14 @@ void Sound::fadeOut(int length) {
 }
 
 void initAudio(void) {
-#ifdef AUDIO_FMOD
-  FSOUND_Init(44100, 32, 0);
-#endif
+  if (Mix_OpenAudio(44100, MIX_DEFAULT_FORMAT, 2, 1024) < 0)
+    fprintf(stderr, "Mix_OpenAudio: %s\n", Mix_GetError());
+  // Match the original FMOD setup (32 software channels for samples).
+  Mix_AllocateChannels(32);
 }
 
 void uninitAudio(void) {
-#ifdef AUDIO_FMOD
-  FSOUND_Close();
-#endif
+  Mix_CloseAudio();
 }
 
 void updateAudio(void) {
