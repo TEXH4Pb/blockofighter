@@ -345,6 +345,7 @@ Legoman::Legoman(int side) {
   walkphase = 0;
   jumpphase = 0;
   hitside = 0;
+  coyoteframes = 0;
 
   alive = true;
 }
@@ -917,7 +918,29 @@ void Legoman::jump(void) {
   jumpphase = 2;
 }
 
+Legoman::IsOnGroundFn Legoman::isOnGroundImpl = &Legoman::isOnGroundClassique;
+
 bool Legoman::isOnGround(void) {
+  return (this->*isOnGroundImpl)();
+}
+
+void Legoman::setJumpSystem(int mode) {
+  isOnGroundImpl = (mode == 1) ? &Legoman::isOnGroundExperimental
+                               : &Legoman::isOnGroundClassique;
+}
+
+bool Legoman::isOwnPart(Object *o) {
+  return o == head || o == torso || o == waist || o == lefthand ||
+         o == righthand || o == leftleg || o == rightleg;
+}
+
+bool Legoman::isOwnAttachedPart(Object *o) {
+  if (!isOwnPart(o))
+    return false;
+  return ((BodyPart *)o)->attached;
+}
+
+bool Legoman::isOnGroundClassique(void) {
   // if (!isStanding()) return false;
   float wh = waist->position[1];
   if (wh > WAISTHEIGHT + 1.5)
@@ -928,6 +951,49 @@ bool Legoman::isOnGround(void) {
   // if (fabs(waist->momentum[1]) > 3) return false;
   return true;
 }
+
+bool Legoman::isOnGroundExperimental(void) {
+  bool touching = false;
+  for (int i = 0; i < contactcount; i++) {
+    Contact *c = &contacts[i];
+    Object *mine = NULL, *other = NULL;
+    if (isOwnAttachedPart(c->object1)) {
+      mine = c->object1;
+      other = c->object2;
+    } else if (isOwnAttachedPart(c->object2)) {
+      mine = c->object2;
+      other = c->object1;
+    } else {
+      continue;
+    }
+
+    if (isOwnPart(other))
+      continue; // ignore intra-man contacts
+
+    // Rule 2: any attached body part touching the arena (any normal)
+    if (other != NULL && other->getCollisionGroup() == COLLISIONGROUP_ARENA) {
+      touching = true;
+      break;
+    }
+    // Rule 1: a leg resting on any external solid object (normal pointing up)
+    if ((mine == leftleg || mine == rightleg) &&
+        c->normal[1] > JUMP_GROUND_NORMAL_Y) {
+      touching = true;
+      break;
+    }
+  }
+
+  if (touching) {
+    coyoteframes = JUMP_COYOTE_FRAMES;
+    return true;
+  }
+  if (coyoteframes > 0) {
+    coyoteframes--;
+    return true;
+  }
+  return false;
+}
+
 
 bool Legoman::isStanding(void) {
   if (!leftleg->attached && !rightleg->attached)

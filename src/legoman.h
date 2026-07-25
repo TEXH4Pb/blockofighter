@@ -15,6 +15,9 @@ class DamageVisual;
 #define HANDHEIGHT 6
 #define HEADHEIGHT 3
 
+#define JUMP_COYOTE_FRAMES 0      // 0 = coyote disabled; tune here
+#define JUMP_GROUND_NORMAL_Y 0.5f // min upward normal component "support below"
+
 #define PLAYER1 1
 #define PLAYER2 2
 
@@ -125,7 +128,16 @@ private:
   void updateLegs(void);
   bool isStanding(void);
   bool isOnGround(void);
+  bool isOnGroundClassique(void);
+  bool isOnGroundExperimental(void);
+  bool isOwnPart(Object *o);
+  bool isOwnAttachedPart(Object *o);
   float getInvMass(void);
+
+  int coyoteframes;
+
+  typedef bool (Legoman::*IsOnGroundFn)(void);
+  static IsOnGroundFn isOnGroundImpl;
 
   void fallOff(void);
   void releasePart(BodyPart *part);
@@ -158,6 +170,8 @@ public:
 
   void jump(void);
   void hit(void);
+
+  static void setJumpSystem(int mode); // 0 = Classique, 1 = Experimental
 
   bool isAlive(void);
   Legoman *getOpponent(void);

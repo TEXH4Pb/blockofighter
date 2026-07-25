@@ -289,15 +289,20 @@ int rletter[5][4] = {
 
 #define MODEMAIN 0
 #define MODEOPTIONS 1
+#define MODEFUNOPTIONS 2
 
 #define MAINSTART 0
 #define MAINOPTIONS 1
-#define MAINQUIT 2
+#define MAINFUNOPTIONS 2
+#define MAINQUIT 3
 
 #define OPTIONSRESOLUTION 0
 #define OPTIONSFULLSCREEN 1
 #define OPTIONSDETAIL 2
 #define OPTIONSRETURN 3
+
+#define FUNOPTIONSJUMP 0
+#define FUNOPTIONSRETURN 1
 
 int menuoption = MAINSTART;
 int maxoption;
@@ -325,6 +330,11 @@ int resolutions[RESOLUTIONCOUNT][2] = {{640, 480},
 
 #define DETAILCOUNT 4
 char *details[DETAILCOUNT] = {"Off", "Low", "Medium", "High"};
+
+int jumpsystem = 0;       // 0 = Classique, 1 = Experimental
+int oldjumpsystem = 0;
+#define JUMPSYSTEMCOUNT 2
+char *jumpsystems[JUMPSYSTEMCOUNT] = {"Classique", "Experimental"};
 
 int menurestartcounter = -1;
 
@@ -371,6 +381,17 @@ void menuOptions(void) {
   olddetail = detail;
 }
 
+void menuFunOptions(void) {
+  interpolator = 0.0;
+  menumode = MODEFUNOPTIONS;
+  menuoption = FUNOPTIONSJUMP;
+  obx1 = bx1;
+  oby1 = by1;
+  obx2 = bx2;
+  oby2 = by2;
+  oldjumpsystem = jumpsystem;
+}
+
 int quitcounter = -1;
 
 void menuEscPressed(void) {
@@ -389,6 +410,14 @@ void menuResolution(int dir) {
   if (resolution >= RESOLUTIONCOUNT)
     resolution = RESOLUTIONCOUNT - 1;
   // resolution = (resolution + RESOLUTIONCOUNT) % RESOLUTIONCOUNT;
+}
+
+void menuJumpSystem(int dir) {
+  jumpsystem += dir;
+  if (jumpsystem < 0)
+    jumpsystem = 0;
+  if (jumpsystem >= JUMPSYSTEMCOUNT)
+    jumpsystem = JUMPSYSTEMCOUNT - 1;
 }
 
 void calculateMenu(int framecount) {
@@ -444,7 +473,7 @@ void calculateMenu(int framecount) {
 
   switch (menumode) {
   case MODEMAIN:
-    maxoption = 2;
+    maxoption = 3;
 
     bx1 = 0.03;
     by1 = 0.49;
@@ -454,6 +483,14 @@ void calculateMenu(int framecount) {
     break;
   case MODEOPTIONS:
     maxoption = 3;
+
+    bx1 = 0.1;
+    by1 = 0.3;
+    bx2 = 0.9;
+    by2 = 0.8;
+    break;
+  case MODEFUNOPTIONS:
+    maxoption = 1;
 
     bx1 = 0.1;
     by1 = 0.3;
@@ -505,6 +542,13 @@ void calculateMenu(int framecount) {
               break;
             }
             break;
+          case MODEFUNOPTIONS:
+            switch (menuoption) {
+            case FUNOPTIONSJUMP:
+              menuJumpSystem(-1);
+              break;
+            }
+            break;
           }
           selectsound->play();
           pressed = true;
@@ -520,6 +564,13 @@ void calculateMenu(int framecount) {
             case OPTIONSDETAIL:
               if (detail < DETAILCOUNT - 1)
                 detail++;
+              break;
+            }
+            break;
+          case MODEFUNOPTIONS:
+            switch (menuoption) {
+            case FUNOPTIONSJUMP:
+              menuJumpSystem(1);
               break;
             }
             break;
@@ -543,6 +594,11 @@ void calculateMenu(int framecount) {
             detail = olddetail;
             menuMain();
             break;
+          case MODEFUNOPTIONS:
+            selectsound->play();
+            jumpsystem = oldjumpsystem;
+            menuMain();
+            break;
           }
           pressed = true;
         }
@@ -556,6 +612,9 @@ void calculateMenu(int framecount) {
               break;
             case MAINOPTIONS:
               menuOptions();
+              break;
+            case MAINFUNOPTIONS:
+              menuFunOptions();
               break;
             case MAINQUIT:
               menuEscPressed();
@@ -586,6 +645,14 @@ void calculateMenu(int framecount) {
                 setDetail(detail);
                 olddetail = detail;
               }
+              menuMain();
+              break;
+            }
+            break;
+          case MODEFUNOPTIONS:
+            switch (menuoption) {
+            case FUNOPTIONSRETURN:
+              Legoman::setJumpSystem(jumpsystem);
               menuMain();
               break;
             }
@@ -694,24 +761,29 @@ void drawMenu(int framecount) {
     switch (menumode) {
     case MODEMAIN:
       glColor3f(1, 1, 1);
-      print(0.05, 0.5, "Start game", 0.1);
-      print(0.05, 0.65, "Options", 0.1);
-      print(0.05, 0.8, "Quit", 0.1);
+      print(0.05, 0.50, "Start game", 0.1);
+      print(0.05, 0.62, "Options", 0.1);
+      print(0.05, 0.74, "Fun Options", 0.1);
+      print(0.05, 0.86, "Quit", 0.1);
 
       x1 = 0.04;
       x2 = 0.67;
       switch (menuoption) {
       case 0:
-        y1 = 0.5;
-        y2 = 0.65;
+        y1 = 0.50;
+        y2 = 0.62;
         break;
       case 1:
-        y1 = 0.65;
-        y2 = 0.79;
+        y1 = 0.62;
+        y2 = 0.74;
         break;
       case 2:
-        y1 = 0.79;
-        y2 = 0.95;
+        y1 = 0.74;
+        y2 = 0.86;
+        break;
+      case 3:
+        y1 = 0.86;
+        y2 = 0.96;
         break;
       }
       break;
@@ -744,6 +816,26 @@ void drawMenu(int framecount) {
       case 3:
         y1 = 0.68;
         y2 = 0.78;
+        break;
+      }
+      break;
+    case MODEFUNOPTIONS:
+      glColor3f(1, 1, 1);
+      char jumpstring[40];
+      sprintf(jumpstring, "Jump system: %s", jumpsystems[jumpsystem]);
+      print(0.12, 0.40, jumpstring, 0.07);
+      print(0.12, 0.60, "Save and return", 0.07);
+
+      x1 = 0.11;
+      x2 = 0.89;
+      switch (menuoption) {
+      case 0:
+        y1 = 0.40;
+        y2 = 0.50;
+        break;
+      case 1:
+        y1 = 0.60;
+        y2 = 0.70;
         break;
       }
       break;
