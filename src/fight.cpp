@@ -23,6 +23,7 @@
 #include "menu.h"
 #include "end.h"
 #include "run.h"
+#include "xinput.h"
 
 #include "glapi.h"
 
@@ -358,6 +359,9 @@ SDLKey player2backward = SDLK_s;
 SDLKey player2jump = SDLK_LSHIFT;
 SDLKey player2hit = SDLK_LCTRL;
 
+int player1PadSlot = -1; /* -1 = keyboard */
+int player2PadSlot = -1;
+
 void stopGame(void) {
   light1.setEnabled(false);
   light2.setEnabled(false);
@@ -388,6 +392,31 @@ void endGame2(void) {
 #define STARTOVER 800
 
 #define TROPHYFADE 400
+
+/* Merge keyboard and gamepad input for one player. The six output booleans
+   are the OR of the keyboard bindings and the polled gamepad actions. */
+static void gatherInput(SDLKey kleft, SDLKey kright, SDLKey kforward,
+                        SDLKey kbackward, SDLKey kjump, SDLKey khit, int padSlot,
+                        bool &left, bool &right, bool &forward, bool &backward,
+                        bool &jump, bool &hit) {
+  left = keys[kleft];
+  right = keys[kright];
+  forward = keys[kforward];
+  backward = keys[kbackward];
+  jump = keys[kjump];
+  hit = keys[khit];
+
+  bool gF = false, gB = false, gL = false, gR = false, gJ = false, gH = false;
+  if (padSlot >= 0)
+    xinputPoll(padSlot, gF, gB, gL, gR, gJ, gH);
+
+  left = left || gL;
+  right = right || gR;
+  forward = forward || gF;
+  backward = backward || gB;
+  jump = jump || gJ;
+  hit = hit || gH;
+}
 
 void calculateFight(int framecount) {
   fightfade = -1;
@@ -452,38 +481,48 @@ void calculateFight(int framecount) {
   if (startcounter >= FIGHT) {
 
     if (man1->isAlive()) {
-      if (keys[player1left])
+      bool L, R, F, Bk, J, H;
+      gatherInput(player1left, player1right, player1forward, player1backward,
+                  player1jump, player1hit, player1PadSlot, L, R, F, Bk, J, H);
+      if (L)
         man1->turn(5);
-      if (keys[player1right])
+      if (R)
         man1->turn(-5);
-      if (keys[player1forward])
+      if (F)
         man1->walk(0.03);
-      if (keys[player1backward])
+      if (Bk)
         man1->walk(-0.03);
-      if (keys[player1jump])
+      if (J)
         man1->jump();
-      if (keys[player1hit])
+      if (H)
         man1->hit();
     }
 
     if (man2->isAlive()) {
-      if (keys[player2left])
+      bool L, R, F, Bk, J, H;
+      gatherInput(player2left, player2right, player2forward, player2backward,
+                  player2jump, player2hit, player2PadSlot, L, R, F, Bk, J, H);
+      if (L)
         man2->turn(5);
-      if (keys[player2right])
+      if (R)
         man2->turn(-5);
-      if (keys[player2forward])
+      if (F)
         man2->walk(0.03);
-      if (keys[player2backward])
+      if (Bk)
         man2->walk(-0.03);
-      if (keys[player2jump])
+      if (J)
         man2->jump();
-      if (keys[player2hit])
+      if (H)
         man2->hit();
     }
   }
 
   if (keys[SDLK_ESCAPE]) {
     stopGame();
+  } else {
+    int gs = xinputStartEdgeAny();
+    if (gs >= 0 && (gs == player1PadSlot || gs == player2PadSlot))
+      stopGame();
   }
 
   arenaworld->move();

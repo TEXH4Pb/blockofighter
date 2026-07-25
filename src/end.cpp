@@ -21,6 +21,7 @@
 #include "run.h"
 #include "menu.h"
 #include "fight.h"
+#include "xinput.h"
 
 #include "glapi.h"
 
@@ -89,6 +90,16 @@ void calculateEnd(int framecount) {
 
   if (keys[SDLK_ESCAPE]) {
     stopEnding();
+  } else {
+    int gS = xinputStartEdgeAny();
+    int gA = xinputAEdgeAny();
+    bool bound = false;
+    if (gS >= 0 && (gS == player1PadSlot || gS == player2PadSlot))
+      bound = true;
+    if (gA >= 0 && (gA == player1PadSlot || gA == player2PadSlot))
+      bound = true;
+    if (bound)
+      stopEnding();
   }
 }
 

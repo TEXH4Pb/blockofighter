@@ -6,6 +6,7 @@
 #include "fight.h"
 #include "menu.h"
 #include "end.h"
+#include "bind.h"
 #include "graphics.h"
 #include "3dutils.h"
 #include "audio.h"
@@ -65,6 +66,9 @@ void calculateFrame(int framecount) {
   case ENDMODE:
     calculateEnd(framecount);
     break;
+  case BINDMODE:
+    calculateBind(framecount);
+    break;
   }
   updateAudio();
   changed = false;
@@ -87,6 +91,9 @@ void drawFrame(int framecount) {
     break;
   case ENDMODE:
     drawEnd(framecount);
+    break;
+  case BINDMODE:
+    drawBind(framecount);
     break;
   }
 

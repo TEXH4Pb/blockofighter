@@ -4,6 +4,7 @@
 #define MENUMODE 1
 #define FIGHTMODE 2
 #define ENDMODE 3
+#define BINDMODE 4
 
 void initScenes(void);
 void changeGameMode(int newmode);

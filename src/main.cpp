@@ -17,6 +17,7 @@
 #include "fight.h"
 #include "font.h"
 #include "3dutils.h"
+#include "xinput.h"
 
 #include "glapi.h"
 
@@ -25,6 +26,7 @@ int screenheight = 768;
 int screenbpp;
 
 void exitProgram(int code) {
+  xinputShutdown();
   SDL_Quit();
   // uninitAudio();
   exit(code);
@@ -114,6 +116,7 @@ int main(int argc, char *argv[]) {
   SDL_WM_SetCaption("BlockoFighter 2", NULL);
 
   initAudio();
+  xinputInit();
 
   changeResolution(screenwidth, screenheight, false);
 

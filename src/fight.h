@@ -15,6 +15,9 @@ extern bool dead;
 
 extern Legoman *winner;
 
+extern int player1PadSlot;
+extern int player2PadSlot;
+
 void initFight(void);
 void gameOver(Legoman *loser);
 void startFight(void);

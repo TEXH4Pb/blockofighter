@@ -21,6 +21,8 @@
 #include "run.h"
 #include "menu.h"
 #include "fight.h"
+#include "bind.h"
+#include "xinput.h"
 
 #include "glapi.h"
 
@@ -352,8 +354,8 @@ void menuStartGame(void) {
 
 void menuStartGame2(void) {
   titlelight.setEnabled(false);
-  changeGameMode(FIGHTMODE);
-  startFight();
+  changeGameMode(BINDMODE);
+  startBind();
   menurestartcounter = -1;
 }
 
@@ -465,7 +467,11 @@ void calculateMenu(int framecount) {
   } else {
     interpolator = 1.0;
     if (menufade == -1) {
-      if (keys[SDLK_DOWN]) {
+      /* Gamepad navigation (any connected gamepad), edge-detected. */
+      bool gpUp, gpDown, gpLeft, gpRight, gpConfirm, gpBack;
+      xinputPollMenuEdge(gpUp, gpDown, gpLeft, gpRight, gpConfirm, gpBack);
+
+      if (keys[SDLK_DOWN] || gpDown) {
         if (!pressed) {
           /*if (menuoption < maxoption){
               menuoption++;
@@ -475,7 +481,7 @@ void calculateMenu(int framecount) {
           changesound->play();
           pressed = true;
         }
-      } else if (keys[SDLK_UP]) {
+      } else if (keys[SDLK_UP] || gpUp) {
         if (!pressed) {
           /*if (menuoption > 0){
               menuoption--;
@@ -485,7 +491,7 @@ void calculateMenu(int framecount) {
           changesound->play();
           pressed = true;
         }
-      } else if (keys[SDLK_LEFT]) {
+      } else if (keys[SDLK_LEFT] || gpLeft) {
         if (!pressed) {
           switch (menumode) {
           case MODEOPTIONS:
@@ -503,7 +509,7 @@ void calculateMenu(int framecount) {
           selectsound->play();
           pressed = true;
         }
-      } else if (keys[SDLK_RIGHT]) {
+      } else if (keys[SDLK_RIGHT] || gpRight) {
         if (!pressed) {
           switch (menumode) {
           case MODEOPTIONS:
@@ -521,7 +527,7 @@ void calculateMenu(int framecount) {
           selectsound->play();
           pressed = true;
         }
-      } else if (keys[SDLK_ESCAPE]) {
+      } else if (keys[SDLK_ESCAPE] || gpBack) {
         if (!pressed) {
           switch (menumode) {
           case MODEMAIN:
@@ -540,7 +546,7 @@ void calculateMenu(int framecount) {
           }
           pressed = true;
         }
-      } else if (keys[SDLK_RETURN]) {
+      } else if (keys[SDLK_RETURN] || gpConfirm) {
         if (!pressed) {
           switch (menumode) {
           case MODEMAIN:
@@ -590,6 +596,10 @@ void calculateMenu(int framecount) {
         }
       } else
         pressed = false;
+    } else {
+      /* Keep gamepad edge state valid during fade transitions. */
+      bool gpU, gpD, gpL, gpR, gpC, gpB;
+      xinputPollMenuEdge(gpU, gpD, gpL, gpR, gpC, gpB);
     }
   }
 }
