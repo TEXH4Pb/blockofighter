@@ -188,6 +188,8 @@ void initTextures(void) {
     damageHand->reload();
     damageLeg->reload();
 
+    faceTexture->reload();
+
     flaretexture->reload();
 
     tuxtexture->reload();
