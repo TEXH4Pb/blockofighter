@@ -122,6 +122,12 @@ int main(int argc, char *argv[]) {
 
   // printf("SDL initialized.\n");
 
+  // Maximum simulation steps to run before a single draw. Without this cap a
+  // slow frame or a transient stall triggers a death spiral: the backlog grows
+  // every frame and the render freezes (observed: ~0.4 fps). Capping makes the
+  // simulation slow down gracefully instead of stalling, and keeps the steps
+  // cheap so the loop stays stable (~120 fps, full 200 Hz sim speed).
+  const int MAX_FRAMESKIP = 5;
   double calculatefps = 200.0;
   int framecounter, oldframecounter = 0;
   int currenttime;
@@ -135,6 +141,13 @@ int main(int argc, char *argv[]) {
       framecounter = calculatefps * currenttime / 1000.0;
     } while (oldframecounter == framecounter);
     skipframes = framecounter - oldframecounter;
+    // Cap catch-up so a slow frame or transient stall can't snowball into a
+    // death spiral that stalls rendering. Discard backlog beyond the cap
+    // (advance oldframecounter to framecounter - cap) so it can't accumulate.
+    if (skipframes > MAX_FRAMESKIP) {
+      oldframecounter = framecounter - MAX_FRAMESKIP;
+      skipframes = MAX_FRAMESKIP;
+    }
     for (; skipframes > 0; skipframes--) {
       calculateFrame(++oldframecounter);
     }
