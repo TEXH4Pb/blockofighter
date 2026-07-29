@@ -3,6 +3,8 @@ cmake_minimum_required(VERSION 3.15)
 project(blockofighter CXX)
 
 set(CMAKE_CXX_STANDARD 14)
+# Emit compile_commands.json (Makefile/Ninja generators) for clangd/AI tooling.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # --- SDL 1.2 dependencies (official VC dev packages) --------------------
